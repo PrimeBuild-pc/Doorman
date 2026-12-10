@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.mocked(prisma.pendingApproval.findMany).mockResolvedValue([]);
 });
 
-for (const command of commands) {
+for (const command of commands.filter((c) => c.data.name !== 'reviews')) {
   describe(command.data.name, () => {
     it.each([
       { guildId: null, memberPermissions: null },

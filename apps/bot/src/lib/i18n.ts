@@ -23,7 +23,7 @@ export function t(
 }
 
 export function descriptionLocalizations(
-  key: 'statusDescription' | 'pendingDescription',
+  key: 'statusDescription' | 'pendingDescription' | 'reviewsDescription',
 ): LocalizationMap {
   return {
     'en-US': dictionaries.en[key],
