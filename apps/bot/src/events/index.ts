@@ -3,6 +3,7 @@ import { prisma } from '@doorman/database';
 import { cacheCreatedInvite, clearInviteCache, warmInviteCache } from '../lib/inviteCache.js';
 import * as guildMemberAdd from './guildMemberAdd.js';
 import * as guildMemberRemove from './guildMemberRemove.js';
+import { handleReviewMessage } from '../lib/reviews.js';
 import { commands } from '../commands/index.js';
 import { interactionLocale, t } from '../lib/i18n.js';
 
@@ -69,6 +70,12 @@ export function registerEvents(client: Client, registerCommands: () => Promise<v
   client.on(guildMemberAdd.name, (member) =>
     guildMemberAdd.execute(member).catch((err: unknown) => {
       console.error(`Member join failed in guild ${member.guild.id} for member ${member.id}`, err);
+    }),
+  );
+
+  client.on(Events.MessageCreate, (message) =>
+    handleReviewMessage(message).catch((err: unknown) => {
+      console.error(`Review failed for message ${message.id}`, err);
     }),
   );
 

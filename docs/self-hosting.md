@@ -7,7 +7,7 @@ Use a host with Linux containers, Docker Engine/Desktop, a recent Docker Compose
 In the [Discord Developer Portal](https://discord.com/developers/applications):
 
 1. Create an application; copy the **Application ID** from General Information.
-2. Under **Bot**, enable **Server Members Intent**. Presence Intent and Message Content Intent are not needed; the code requires the non-privileged Guilds/GuildInvites intents. Verified apps must obtain Discord approval for privileged intents.
+2. Under **Bot**, enable **Server Members Intent**. Presence Intent is not needed; the code requires the non-privileged Guilds/GuildInvites intents. **Message Content Intent** is needed only for [reviews](#reviews-optional). Verified apps must obtain Discord approval for privileged intents.
 3. Generate/copy the Bot Token and, under **OAuth2**, the Client Secret. Store them in a password manager; do not paste them into chat, issues, screenshots or shell history.
 4. Under **OAuth2 → Redirects**, add exactly `http://localhost:3000/api/auth/callback` for the local default; for HTTPS, use `https://doorman.example.org/api/auth/callback`. Scheme, host and port must match `PUBLIC_URL`, with no trailing slash in the origin. Login requires `identify guilds`, not permission to invite the bot.
 5. Under **Installation**, choose Guild Install (if the portal requests it). Invite the bot later from the dashboard: each server without Doorman shows an **Invite Doorman** button with `bot`, `applications.commands` and the minimum permissions below (Manage Roles, View Channel, Send Messages, Embed Links, Attach Files).
@@ -20,6 +20,16 @@ In the [Discord Developer Portal](https://discord.com/developers/applications):
 - **Administrator, Ban Members, Kick Members, Manage Channels, Message Content** are not needed. Denying approval does not remove the member: it does not grant them roles.
 
 The dashboard user must be the owner or have Manage Server/Administrator. These are user permissions, not a reason to give the bot Administrator. Slash commands are global: their first registration may take time to propagate.
+
+### Reviews (optional)
+
+Doorman can turn every message in one channel into a numbered review embed (author, text, attachments, date, ⬆️/⬇️ votes) and delete the original.
+
+1. In the Developer Portal enable **Message Content Intent**, then restart the bot. While it is off the bot starts normally with reviews disabled.
+2. In the review channel give Doorman: View Channel, Send Messages, Embed Links, Attach Files, Read Message History, Add Reactions, Manage Messages.
+3. Run `/reviews setup channel:#reviews` (add `next:10` to continue an existing numbering).
+
+Replies and messages from members with Manage Server are left alone, unless they start with `!suggest`. `/reviews convert message_id:<id>` converts an older message (the copy appears at the bottom of the channel, keeping the original date). `/reviews off` disables the feature.
 
 ## 2. Install and verify
 
