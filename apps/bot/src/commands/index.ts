@@ -1,10 +1,13 @@
 import type { ChatInputCommandInteraction, SlashCommandBuilder } from 'discord.js';
 import * as status from './status.js';
 import * as pending from './pending.js';
+import * as reviews from './reviews.js';
+import * as remoteSupport from './remoteSupport.js';
 
 interface Command {
-  data: SlashCommandBuilder;
+  data: Pick<SlashCommandBuilder, 'name' | 'toJSON'>;
   execute(interaction: ChatInputCommandInteraction): Promise<void>;
 }
 
-export const commands: Command[] = [status, pending];
+export { remoteSupport };
+export const commands: Command[] = [status, pending, reviews, remoteSupport];

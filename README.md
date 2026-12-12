@@ -56,6 +56,10 @@ After startup, open `http://localhost:3000` and log in with Discord (for a remot
 
 The bot logs at startup whether it is missing a permission in any welcome channel.
 
+## Reviews
+
+Optionally, messages posted in a review channel become numbered embeds with vote reactions: `/reviews setup`. See [setup](docs/self-hosting.md#reviews-optional).
+
 ## Interface languages
 
 The dashboard and Discord interface support English (`en`), Italian (`it`), Spanish (`es`), Russian (`ru`) and Chinese (`zh`, Simplified Chinese text for all Chinese locales). The installer and operational documentation are English-only.

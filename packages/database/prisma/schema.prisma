@@ -26,6 +26,10 @@ model Guild {
   /// null falls back to welcomeChannelId.
   goodbyeChannelId   String?
   goodbyeMessage     String?
+  /// Channel whose messages become numbered review embeds; null disables it.
+  reviewChannelId    String?
+  /// Number of the last review published.
+  reviewCount        Int       @default(0)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
