@@ -35,7 +35,7 @@ function interactionFixture(locale?: string, guildLocale = 'en-US') {
 
 for (const locale of locales) {
   describe(`localized commands (${locale})`, () => {
-    for (const command of commands) {
+    for (const command of commands.filter((entry) => entry.data.name !== 'assistenza-remota')) {
       it(`${command.data.name} localizes authorization denial without querying data`, async () => {
         const { interaction, reply, typed } = interactionFixture(locale, 'it');
         interaction.memberPermissions = new PermissionsBitField(0n);

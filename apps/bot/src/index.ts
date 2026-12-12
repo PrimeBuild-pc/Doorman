@@ -8,7 +8,7 @@ import {
 } from 'discord.js';
 import { getEnv } from '@doorman/shared';
 import { registerEvents } from './events/index.js';
-import { commands } from './commands/index.js';
+import { commands, remoteSupport } from './commands/index.js';
 
 const env = getEnv();
 
@@ -27,8 +27,17 @@ async function registerCommands(): Promise<void> {
   // Global registration (not per-guild): simpler for a self-hosted single-instance
   // bot, and the ~1h propagation delay only matters the very first time it runs.
   await rest.put(Routes.applicationCommands(env.DISCORD_CLIENT_ID), {
-    body: commands.map((c) => c.data.toJSON()),
+    body: commands
+      .filter((command) => command !== remoteSupport)
+      .map((command) => command.data.toJSON()),
   });
+  const remoteSupportConfig = remoteSupport.configuration();
+  if (remoteSupportConfig) {
+    await rest.post(
+      Routes.applicationGuildCommands(env.DISCORD_CLIENT_ID, remoteSupportConfig.guildId),
+      { body: remoteSupport.data.toJSON() },
+    );
+  }
 }
 
 registerEvents(client, registerCommands);
