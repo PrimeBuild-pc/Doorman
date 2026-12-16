@@ -1,5 +1,6 @@
 # glibc and Latin/Cyrillic/CJK fonts are required by localized @napi-rs/canvas welcome cards.
-FROM node:22.20.0-bookworm-slim AS base
+ARG NODE_IMAGE=node:22.20.0-bookworm-slim
+FROM ${NODE_IMAGE} AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl fonts-dejavu-core fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/*
 ENV COREPACK_HOME=/opt/corepack

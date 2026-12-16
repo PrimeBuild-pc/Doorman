@@ -24,7 +24,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
-      - run: docker build .
+      # Docker Hub can rate-limit hosted runners. Use its mirrored Node image by digest.
+      - run: >-
+          docker build
+          --build-arg NODE_IMAGE=mirror.gcr.io/library/node:22.20.0-bookworm-slim@sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e
+          .
 
   publish:
     needs: test

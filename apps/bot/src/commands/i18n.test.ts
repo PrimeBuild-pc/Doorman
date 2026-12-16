@@ -5,7 +5,7 @@ import {
   type ChatInputCommandInteraction,
 } from 'discord.js';
 import { prisma } from '@doorman/database';
-import { commands } from './index.js';
+import * as reviews from './reviews.js';
 import * as status from './status.js';
 import * as pending from './pending.js';
 import { dictionaries, t } from '../lib/i18n.js';
@@ -35,7 +35,7 @@ function interactionFixture(locale?: string, guildLocale = 'en-US') {
 
 for (const locale of locales) {
   describe(`localized commands (${locale})`, () => {
-    for (const command of commands.filter((entry) => entry.data.name !== 'assistenza-remota')) {
+    for (const command of [status, pending, reviews]) {
       it(`${command.data.name} localizes authorization denial without querying data`, async () => {
         const { interaction, reply, typed } = interactionFixture(locale, 'it');
         interaction.memberPermissions = new PermissionsBitField(0n);

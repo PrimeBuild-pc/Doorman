@@ -7,7 +7,16 @@ import sharp from 'sharp';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@doorman/database';
-import { getEnv, isCardTheme, isLocale, MAX_TEMPLATE_LENGTH } from '@doorman/shared';
+import {
+  getEnv,
+  isCardTheme,
+  isLocale,
+  MAX_TEMPLATE_LENGTH,
+  MAX_CATEGORY_LENGTH,
+  MAX_OFFER_SOURCES,
+  OFFER_SECRET_PATTERN,
+  TELEGRAM_CHANNEL_PATTERN,
+} from '@doorman/shared';
 import { getSession } from '@/lib/session';
 import {
   addRoleViaBot,
@@ -214,5 +223,82 @@ export async function decidePending(
       },
       { timeout: 30_000 },
     );
+  });
+}
+
+function hashOfferSecret(formData: FormData): string {
+  const secret = String(formData.get('secret') ?? '');
+  if (!OFFER_SECRET_PATTERN.test(secret)) throw new Error('Invalid webhook secret');
+  return crypto.createHash('sha256').update(secret).digest('hex');
+}
+
+export async function addOfferSource(guildId: string, formData: FormData): Promise<void> {
+  await mutateGuild(guildId, 'saved', async () => {
+    const kind = formData.get('kind');
+    const category = String(formData.get('category') ?? '')
+      .trim()
+      .replace(/ +/g, ' ');
+    if (kind !== 'DISCORD' && kind !== 'WEBHOOK' && kind !== 'TELEGRAM') {
+      throw new Error('Invalid source type');
+    }
+    if (
+      category.length > MAX_CATEGORY_LENGTH ||
+      !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} -]*$/u.test(category)
+    ) {
+      throw new Error('Invalid category');
+    }
+
+    const channelId = kind === 'WEBHOOK' ? null : String(formData.get('channelId') ?? '').trim();
+    if (
+      kind === 'DISCORD' &&
+      !(await fetchGuildChannels(guildId)).some((channel) => channel.id === channelId)
+    ) {
+      throw new Error('Invalid Discord channel');
+    }
+    if (kind === 'TELEGRAM' && !TELEGRAM_CHANNEL_PATTERN.test(channelId ?? '')) {
+      throw new Error('Invalid Telegram channel');
+    }
+    const secretHash = kind === 'DISCORD' ? null : hashOfferSecret(formData);
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'offers:' + guildId}, 0))`;
+      const sources = await tx.offerSource.findMany({
+        where: { guildId },
+        select: { category: true, channelId: true, kind: true },
+      });
+      if (
+        sources.length >= MAX_OFFER_SOURCES ||
+        (channelId &&
+          sources.some((source) => source.kind === kind && source.channelId === channelId))
+      ) {
+        throw new Error('Too many or duplicate sources');
+      }
+      const existing = sources.find(
+        (source) => source.category.toLowerCase() === category.toLowerCase(),
+      );
+      await tx.offerSource.create({
+        data: { guildId, kind, category: existing?.category ?? category, channelId, secretHash },
+      });
+    });
+  });
+}
+
+export async function removeOfferSource(guildId: string, sourceId: string): Promise<void> {
+  await mutateGuild(guildId, 'removed', async () => {
+    const deleted = await prisma.offerSource.deleteMany({ where: { id: sourceId, guildId } });
+    if (deleted.count !== 1) throw new Error('Offer source not found');
+  });
+}
+
+export async function rotateOfferSecret(
+  guildId: string,
+  sourceId: string,
+  formData: FormData,
+): Promise<void> {
+  await mutateGuild(guildId, 'saved', async () => {
+    const updated = await prisma.offerSource.updateMany({
+      where: { id: sourceId, guildId, kind: { in: ['WEBHOOK', 'TELEGRAM'] } },
+      data: { secretHash: hashOfferSecret(formData) },
+    });
+    if (updated.count !== 1) throw new Error('Webhook source not found');
   });
 }

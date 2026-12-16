@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   findGuilds: vi.fn(),
   findMaps: vi.fn(),
   findPending: vi.fn(),
+  findOfferSources: vi.fn(),
   formStatus: vi.fn(),
 }));
 
@@ -38,6 +39,7 @@ vi.mock('@doorman/database', () => ({
     guild: { findUnique: mocks.findGuild, findMany: mocks.findGuilds },
     inviteRoleMap: { findMany: mocks.findMaps },
     pendingApproval: { findMany: mocks.findPending },
+    offerSource: { findMany: mocks.findOfferSources },
   },
 }));
 vi.mock('./guilds/[guildId]/actions', () => ({
@@ -47,6 +49,9 @@ vi.mock('./guilds/[guildId]/actions', () => ({
   addInviteMap: vi.fn(),
   removeInviteMap: vi.fn(),
   decidePending: vi.fn(),
+  addOfferSource: vi.fn(),
+  removeOfferSource: vi.fn(),
+  rotateOfferSecret: vi.fn(),
 }));
 vi.mock('react-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-dom')>()),
@@ -84,6 +89,7 @@ beforeEach(() => {
   );
   mocks.findMaps.mockResolvedValue([]);
   mocks.findPending.mockResolvedValue([]);
+  mocks.findOfferSources.mockResolvedValue([]);
   mocks.formStatus.mockReturnValue({ pending: false });
 });
 
