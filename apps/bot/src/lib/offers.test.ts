@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ChannelType,
+  MessageFlags,
+  type ChatInputCommandInteraction,
   type Client,
   type Message,
   type StringSelectMenuInteraction,
 } from 'discord.js';
 import { prisma } from '@doorman/database';
-import { subscribe } from '../commands/offers.js';
+import { data, execute, italianOffers, subscribe } from '../commands/offers.js';
 import { collectOffer, processOfferDigests } from './offers.js';
 
 vi.mock('@doorman/database', () => ({
@@ -14,6 +16,7 @@ vi.mock('@doorman/database', () => ({
     offerSource: { findMany: vi.fn() },
     offer: { findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() },
     offerSubscription: {
+      findUnique: vi.fn(),
       findMany: vi.fn(),
       count: vi.fn(),
       updateMany: vi.fn(),
@@ -74,6 +77,34 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.useRealTimers());
+
+describe('offer commands', () => {
+  it.each([
+    { command: { data, execute }, name: 'offers', subcommands: ['subscribe', 'status', 'stop'] },
+    { command: italianOffers, name: 'offerte', subcommands: ['attiva', 'stato', 'disattiva'] },
+  ])('registers /$name and opens its private signup menu', async ({ command, name, subcommands }) => {
+    const registration = command.data.toJSON();
+    expect(registration.name).toBe(name);
+    expect(registration.options?.map((option) => option.name)).toEqual(subcommands);
+    vi.mocked(prisma.offerSubscription.findUnique).mockResolvedValue(null);
+    const deferReply = vi.fn();
+    const editReply = vi.fn();
+    await command.execute({
+      guildId: 'guild',
+      user: { id: 'member' },
+      locale: 'en-US',
+      options: { getSubcommand: () => subcommands[0] },
+      deferReply,
+      editReply,
+    } as unknown as ChatInputCommandInteraction);
+
+    expect(deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
+    expect(editReply).toHaveBeenCalledWith(expect.objectContaining({
+      components: [expect.objectContaining({ components: [expect.anything()] })],
+    }));
+    expect(prisma.offerSubscription.upsert).not.toHaveBeenCalled();
+  });
+});
 
 describe('offer digests', () => {
   it('uses the first line of bridge embeds and routes the post to the matching category', async () => {

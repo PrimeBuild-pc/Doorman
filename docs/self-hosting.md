@@ -41,7 +41,7 @@ Open the server in the dashboard and add sources under **Offer sources**. Assign
 
 For webhook sources, expose the webhook route on your HTTPS origin and keep the secret private. For example, `openssl rand -hex 24` generates a compatible secret. The remaining dashboard can stay behind your existing access controls as long as they allow incoming requests to the configured webhook URL.
 
-Members choose categories with `/offers subscribe` (`/offerte attiva` in Italian). They can see the expiry with `/offers status` and end the subscription immediately with `/offers stop`. Selecting categories again starts a fresh 15-day subscription. Users must allow server DMs. The bot sends one digest per server around 18:00 UTC when there are new offers, showing up to eight recent offers that fit in a DM. Only posts collected after signup or renewal are eligible. Expired subscriptions and collected posts older than 15 days are cleaned up automatically.
+Members choose categories with `/offers subscribe` or `/offerte attiva`. They can check the expiry with `/offers status` or `/offerte stato`, and end their subscription with `/offers stop` or `/offerte disattiva`. Both versions are available regardless of the Discord client language. Selecting categories again starts a fresh 15-day subscription. Users must allow server DMs. The bot sends one digest per server around 18:00 UTC when there are new offers, showing up to eight recent offers that fit in a DM. Only posts collected after signup or renewal are eligible. Expired subscriptions and collected posts older than 15 days are cleaned up automatically.
 
 ## 2. Install and verify
 

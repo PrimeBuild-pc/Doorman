@@ -1,5 +1,7 @@
 import {
   ActionRowBuilder,
+  ApplicationIntegrationType,
+  InteractionContextType,
   MessageFlags,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
@@ -42,28 +44,34 @@ const copy = {
 
 export const data = new SlashCommandBuilder()
   .setName('offers')
-  .setNameLocalization('it', 'offerte')
   .setDescription('Manage your private offer digest')
-  .setDescriptionLocalization('it', 'Gestisci il riepilogo privato delle offerte')
-  .setDMPermission(false)
+  .setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
+  .setContexts(InteractionContextType.Guild)
   .addSubcommand((option) =>
-    option
-      .setName('subscribe')
-      .setNameLocalization('it', 'attiva')
-      .setDescription('Choose categories and subscribe for 15 days'),
+    option.setName('subscribe').setDescription('Choose categories and subscribe for 15 days'),
   )
   .addSubcommand((option) =>
-    option
-      .setName('status')
-      .setNameLocalization('it', 'stato')
-      .setDescription('Show your categories and expiry'),
+    option.setName('status').setDescription('Show your categories and expiry'),
   )
-  .addSubcommand((option) =>
-    option
-      .setName('stop')
-      .setNameLocalization('it', 'disattiva')
-      .setDescription('Stop receiving offer digests'),
-  );
+  .addSubcommand((option) => option.setName('stop').setDescription('Stop receiving offer digests'));
+
+export const italianOffers = {
+  data: new SlashCommandBuilder()
+    .setName('offerte')
+    .setDescription('Gestisci il riepilogo privato delle offerte')
+    .setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
+    .setContexts(InteractionContextType.Guild)
+    .addSubcommand((option) =>
+      option.setName('attiva').setDescription('Scegli le categorie e iscriviti per 15 giorni'),
+    )
+    .addSubcommand((option) =>
+      option.setName('stato').setDescription('Mostra le categorie e la scadenza'),
+    )
+    .addSubcommand((option) =>
+      option.setName('disattiva').setDescription('Interrompi i riepiloghi delle offerte'),
+    ),
+  execute,
+};
 
 async function categoriesFor(guildId: string): Promise<string[]> {
   const sources = await prisma.offerSource.findMany({
@@ -86,7 +94,7 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
   const userId = interaction.user.id;
   const messages = interactionLocale(interaction) === 'it' ? copy.it : copy.en;
   const subcommand = interaction.options.getSubcommand();
-  if (subcommand === 'stop') {
+  if (subcommand === 'stop' || subcommand === 'disattiva') {
     await prisma.offerSubscription.deleteMany({ where: { guildId, userId } });
     await interaction.editReply(messages.stopped);
     return;
@@ -96,7 +104,7 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
     where: { guildId_userId: { guildId, userId } },
   });
   const active = current && current.expiresAt > new Date() ? current : null;
-  if (subcommand === 'status') {
+  if (subcommand === 'status' || subcommand === 'stato') {
     await interaction.editReply({
       content: active
         ? expiryMessage(messages, active.expiresAt, active.categories)
