@@ -1,12 +1,15 @@
 import {
   ApplicationFlagsBitField,
   Client,
+  Events,
   GatewayIntentBits,
   Partials,
   REST,
   Routes,
 } from 'discord.js';
 import { getEnv } from '@doorman/shared';
+import { prisma } from '@doorman/database';
+import { collectOffer, startOfferDigests } from './lib/offers.js';
 import { registerEvents } from './events/index.js';
 import { commands, remoteSupport } from './commands/index.js';
 
@@ -41,10 +44,28 @@ async function registerCommands(): Promise<void> {
 }
 
 registerEvents(client, registerCommands);
+client.once(Events.ClientReady, startOfferDigests);
+client.on(Events.MessageCreate, (message) =>
+  collectOffer(message).catch((error: unknown) => {
+    console.error('Could not collect Discord offer', { code: (error as { code?: unknown }).code });
+  }),
+);
+client.on(Events.GuildMemberRemove, (member) => {
+  void prisma.offerSubscription
+    .deleteMany({
+      where: { guildId: member.guild.id, userId: member.id },
+    })
+    .catch((error: unknown) => console.error('Could not remove offer subscription', error));
+});
+client.on(Events.GuildDelete, (guild) => {
+  void prisma.offerSubscription
+    .deleteMany({ where: { guildId: guild.id } })
+    .catch((error: unknown) => console.error('Could not remove guild offer subscriptions', error));
+});
 
 // Message Content is privileged: asking for it while it is off in the portal makes login fail,
-// so request it (for reviews) only when the application has it enabled.
-async function enableReviewIntents(): Promise<void> {
+// so request it (for reviews and Discord offer sources) only when the application has it enabled.
+async function enableMessageContentIntent(): Promise<void> {
   const rest = new REST().setToken(env.DISCORD_BOT_TOKEN);
   const app = (await rest.get(Routes.currentApplication())) as { flags?: number };
   const { GatewayMessageContent, GatewayMessageContentLimited } = ApplicationFlagsBitField.Flags;
@@ -54,7 +75,7 @@ async function enableReviewIntents(): Promise<void> {
       GatewayIntentBits.MessageContent,
     );
   } else {
-    console.warn('Message Content Intent is off: reviews are disabled.');
+    console.warn('Message Content Intent is off: reviews and Discord offer sources are disabled.');
   }
 }
 
@@ -64,7 +85,7 @@ const TRANSIENT = new Set(['EAI_AGAIN', 'ENOTFOUND', 'ECONNREFUSED', 'ECONNRESET
 
 async function login(attempt = 1): Promise<void> {
   try {
-    await enableReviewIntents();
+    await enableMessageContentIntent();
     await client.login(env.DISCORD_BOT_TOKEN);
   } catch (err) {
     const code = (err as { code?: unknown }).code;

@@ -9,7 +9,9 @@ import {
 } from '@/lib/discordApi';
 import { FormButton } from '../../form-button';
 import {
+  getEnv,
   locales,
+  MAX_OFFER_SOURCES,
   MAX_TEMPLATE_LENGTH,
   translate,
   welcomeTexts,
@@ -19,12 +21,17 @@ import {
 import { getLocale } from '@/lib/locale';
 import {
   addInviteMap,
+  addOfferSource,
+  removeOfferSource,
+  rotateOfferSecret,
   decidePending,
   removeInviteMap,
   updateMessages,
   updateSettings,
   uploadBanner,
 } from './actions';
+import { OfferSecretInput, OfferSourceForm } from './offer-source-form';
+import { sourceCopy, sourceNames } from './offer-source-labels';
 import { MessagesForm, type LocaleSample } from './messages-form';
 
 const localeNames: Record<Locale, string> = {
@@ -91,7 +98,7 @@ export default async function GuildSettingsPage({
   const guildConfig = await prisma.guild.findUnique({ where: { id: guildId } });
   if (!guildConfig) notFound();
 
-  const [roles, channelGroups, inviteMaps, pending, bot, counts] = await Promise.all([
+  const [roles, channelGroups, inviteMaps, pending, bot, counts, offerSources] = await Promise.all([
     fetchGuildRoles(guildId),
     fetchChannelGroups(guildId),
     prisma.inviteRoleMap.findMany({ where: { guildId } }),
@@ -102,8 +109,19 @@ export default async function GuildSettingsPage({
     }),
     botFetch<{ id: string; username: string; avatar?: string | null }>('/users/@me'),
     botFetch<{ approximate_member_count?: number }>(`/guilds/${guildId}?with_counts=true`),
+    prisma.offerSource.findMany({
+      where: { guildId },
+      select: { id: true, kind: true, channelId: true, category: true },
+      orderBy: [{ category: 'asc' }, { id: 'asc' }],
+    }),
   ]);
   const { notice, error } = await searchParams;
+  const offerLanguage = locale === 'it' ? 'it' : 'en';
+  const offerLabels = sourceCopy[offerLanguage];
+  const offerChannels = channelGroups.flatMap((group) => group.channels);
+  const webhookOrigin = offerSources.some((source) => source.kind !== 'DISCORD')
+    ? getEnv().PUBLIC_URL
+    : '';
   const status =
     typeof notice === 'string' && Object.hasOwn(notices, notice) ? t(notices[notice]!) : null;
   const hasError = typeof error === 'string' && error.length > 0;
@@ -223,6 +241,93 @@ export default async function GuildSettingsPage({
           }}
           maxLength={MAX_TEMPLATE_LENGTH}
         />
+      </Section>
+
+      <Section
+        id="offer-sources-heading"
+        title={offerLabels.title}
+        description={offerLabels.description}
+      >
+        {offerSources.length === 0 && (
+          <p className="mb-4 text-sm text-gray-400">{offerLabels.none}</p>
+        )}
+        {offerSources.length > 0 && (
+          <ul className="mb-4 divide-y divide-white/10">
+            {offerSources.map((source) => {
+              const endpoint =
+                source.kind === 'DISCORD'
+                  ? null
+                  : `${webhookOrigin}/api/offers/${source.kind === 'TELEGRAM' ? 'telegram' : source.id}`;
+              const channel =
+                source.kind === 'DISCORD'
+                  ? offerChannels.find((entry) => entry.id === source.channelId)?.name
+                  : source.channelId;
+              return (
+                <li
+                  key={source.id}
+                  className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-medium text-white">
+                      {source.category} · {sourceNames[source.kind]}
+                    </p>
+                    {channel && (
+                      <p className="text-gray-400">
+                        {source.kind === 'DISCORD' ? '#' : ''}
+                        {channel}
+                      </p>
+                    )}
+                    {endpoint && (
+                      <>
+                        <p className="break-all text-gray-400">
+                          {offerLabels.endpoint} <code>{endpoint}</code>
+                        </p>
+                        <details>
+                          <summary className="cursor-pointer text-gray-300">
+                            {offerLabels.rotate}
+                          </summary>
+                          <form
+                            action={rotateOfferSecret.bind(null, guildId, source.id)}
+                            className="mt-2 flex flex-wrap items-end gap-2"
+                          >
+                            <label>
+                              <span className={label}>{offerLabels.secret}</span>
+                              <OfferSecretInput field={field} />
+                            </label>
+                            <FormButton className="min-h-10 rounded-lg px-3 text-white hover:bg-white/10">
+                              {offerLabels.save}
+                            </FormButton>
+                          </form>
+                        </details>
+                      </>
+                    )}
+                  </div>
+                  <form action={removeOfferSource.bind(null, guildId, source.id)}>
+                    <FormButton
+                      className="min-h-10 rounded-lg px-3 text-red-300 hover:bg-red-500/10"
+                      aria-label={`${offerLabels.remove} ${source.category} · ${sourceNames[source.kind]}`}
+                      pendingLabel={t('removing')}
+                    >
+                      {offerLabels.remove}
+                    </FormButton>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {offerSources.length < MAX_OFFER_SOURCES ? (
+          <OfferSourceForm
+            language={offerLanguage}
+            action={addOfferSource.bind(null, guildId)}
+            channels={offerChannels}
+            field={field}
+            label={label}
+            primary={primary}
+          />
+        ) : (
+          <p className="text-sm text-gray-400">{offerLabels.full}</p>
+        )}
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-2">

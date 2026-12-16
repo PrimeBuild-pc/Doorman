@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Doorman — welcome and roles for Discord communities" width="100%">
+  <img src="docs/assets/banner.svg" alt="Doorman — a self-hosted Discord community bot" width="100%">
 </p>
 
 <p align="center">
@@ -25,13 +25,13 @@
   <img alt="discord.js v14" src="https://img.shields.io/badge/discord.js-v14-5865F2?style=plastic&amp;logo=discord&amp;logoColor=white">
 </p>
 
-<p align="center"><i>Welcome new members with roles, custom cards and approvals managed by your server.</i></p>
+<p align="center"><i>Welcome members, publish reviews and deliver personalized offer digests from your own server.</i></p>
 
 ---
 
 # Doorman
 
-A self-hosted Discord bot for communities: autorole, welcome cards (6 colour themes or your own banner, with the member's join number), welcome and goodbye messages (random defaults in 5 languages or your own text with `{user}`, `{username}`, `{server}`, `{memberCount}`), invite-based roles and an approval queue for accounts that are too new. A dashboard with Discord login; `/doorman-status` and `/doorman-pending` commands for users who can manage the server.
+A self-hosted Discord bot for communities: autorole, welcome cards (6 colour themes or your own banner, with the member's join number), welcome and goodbye messages (random defaults in 5 languages or your own text with `{user}`, `{username}`, `{server}`, `{memberCount}`), invite-based roles and an approval queue for accounts that are too new. A dashboard with Discord login; `/doorman-status` and `/doorman-pending` commands for users who can manage the server. It also supports numbered review embeds and private, opt-in offer digests.
 
 **In development:** the account-age filter is not complete anti-raid protection; invite attribution is best-effort. Do not automatically assign administrative roles.
 
@@ -60,12 +60,18 @@ The bot logs at startup whether it is missing a permission in any welcome channe
 
 Optionally, messages posted in a review channel become numbered embeds with vote reactions: `/reviews setup`. See [setup](docs/self-hosting.md#reviews-optional).
 
+## Personalized offers
+
+Add Discord channels, public Telegram channels or JSON webhooks in the dashboard under **Offer sources**. Assign your own category to each source, such as GPUs, SSDs or anything relevant to your community. Point feeds you already use at one of these sources.
+
+Members run `/offers subscribe` to choose one or more categories. Doorman sends a daily DM when new offers are available. Subscriptions expire after 15 days and can be renewed or stopped by each member. See the [offer source setup](docs/self-hosting.md#personalized-offers-optional).
+
 ## Interface languages
 
-The dashboard and Discord interface support English (`en`), Italian (`it`), Spanish (`es`), Russian (`ru`) and Chinese (`zh`, Simplified Chinese text for all Chinese locales). The installer and operational documentation are English-only.
+The dashboard and Discord interface support English (`en`), Italian (`it`), Spanish (`es`), Russian (`ru`) and Chinese (`zh`, Simplified Chinese text for all Chinese locales). The offers interface is available in English and Italian, with English used for other locales. The installer and operational documentation are English-only.
 
 - Dashboard: choose **Language** and apply it. The choice is stored in the `doorman_locale` browser cookie for one year, including across logout. Without a valid choice, the browser's `Accept-Language` preferences select the highest-priority supported language; otherwise English is used. Regional variants share their base language. The page language, dates, labels, help and safe errors follow this choice.
-- Discord: slash command descriptions follow the Discord client language; replies use the interaction's user locale (the guild locale only if the interaction locale is absent). Public welcomes, goodbyes and cards use the language chosen per server in the dashboard (default English). Unsupported or invalid Discord locales fall back to English. Command names stay unchanged; registration updates descriptions on the next normal bot startup.
+- Discord: slash command descriptions follow the Discord client language; replies use the interaction's user locale (the guild locale only if the interaction locale is absent). Public welcomes, goodbyes and cards use the language chosen per server in the dashboard (default English). Unsupported or invalid Discord locales fall back to English. Command registration updates localized names and descriptions on the next normal bot startup.
 
 Server/channel/role names, usernames, invite codes, uploaded images and other user content are never translated. Logs, developer errors and code comments remain English. Member and server names on welcome cards may use any script; the Docker image includes Latin/Cyrillic and CJK fonts.
 

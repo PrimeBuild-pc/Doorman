@@ -33,9 +33,11 @@ model Guild {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  inviteRoleMaps   InviteRoleMap[]
-  pendingApprovals PendingApproval[]
-  joinEvents       JoinEvent[]
+  inviteRoleMaps     InviteRoleMap[]
+  pendingApprovals   PendingApproval[]
+  joinEvents         JoinEvent[]
+  offerSources       OfferSource[]
+  offerSubscriptions OfferSubscription[]
 }
 
 model InviteRoleMap {
@@ -76,4 +78,55 @@ model JoinEvent {
   createdAt      DateTime @default(now())
 
   @@index([guildId, createdAt])
+}
+
+enum OfferSourceKind {
+  DISCORD
+  WEBHOOK
+  TELEGRAM
+}
+
+model OfferSource {
+  id         String          @id @default(cuid())
+  guildId    String
+  guild      Guild           @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  kind       OfferSourceKind
+  category   String
+  channelId  String?
+  secretHash String?
+  offers     Offer[]
+
+  @@index([guildId, category])
+  @@index([guildId, kind, channelId])
+  @@index([kind, secretHash])
+}
+
+model Offer {
+  id         String      @id @default(cuid())
+  sourceId   String
+  source     OfferSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  externalId String
+  title      String
+  url        String
+  receivedAt DateTime    @default(now())
+
+  @@unique([sourceId, externalId])
+  @@index([sourceId, receivedAt])
+  @@index([receivedAt])
+}
+
+model OfferSubscription {
+  guildId      String
+  guild        Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  userId       String
+  categories   String[]
+  locale       String
+  expiresAt    DateTime
+  cursorAt     DateTime
+  nextDigestAt DateTime
+  leaseUntil   DateTime?
+
+  @@id([guildId, userId])
+  @@index([nextDigestAt])
+  @@index([expiresAt])
 }

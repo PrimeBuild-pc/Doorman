@@ -152,7 +152,7 @@ describe('guild lifecycle and event failures', () => {
   });
 
   it.each([
-    { isChatInputCommand: () => false, commandName: 'test' },
+    { isChatInputCommand: () => false, isStringSelectMenu: () => false },
     { isChatInputCommand: () => true, commandName: 'unknown' },
   ])('ignores other interactions and unknown commands', async (interaction) => {
     const { emit } = fixture();
