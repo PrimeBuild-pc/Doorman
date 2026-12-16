@@ -94,6 +94,7 @@ model OfferSource {
   category   String
   channelId  String?
   secretHash String?
+  keywords   String[]        @default([])
   offers     Offer[]
 
   @@index([guildId, category])

@@ -66,6 +66,8 @@ Add Discord channels, public Telegram channels or JSON webhooks in the dashboard
 
 Members run `/offers subscribe` to choose one or more categories. Doorman sends a daily DM when new offers are available. Subscriptions expire after 15 days and can be renewed or stopped by each member. See the [offer source setup](docs/self-hosting.md#personalized-offers-optional).
 
+For Discord channels that carry multiple categories, add the channel once per category and enter keywords for each one.
+
 ## Interface languages
 
 The dashboard and Discord interface support English (`en`), Italian (`it`), Spanish (`es`), Russian (`ru`) and Chinese (`zh`, Simplified Chinese text for all Chinese locales). The offers interface is available in English and Italian, with English used for other locales. The installer and operational documentation are English-only.
