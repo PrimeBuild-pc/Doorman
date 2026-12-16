@@ -280,8 +280,7 @@ export async function addOfferSource(guildId: string, formData: FormData): Promi
               source.kind === kind &&
               source.channelId === channelId &&
               (kind !== 'DISCORD' ||
-                !keywords.length ||
-                !source.keywords.length ||
+                (!keywords.length && !source.keywords.length) ||
                 source.category.toLowerCase() === category.toLowerCase()),
           ))
       ) {

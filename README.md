@@ -64,9 +64,9 @@ Optionally, messages posted in a review channel become numbered embeds with vote
 
 Add Discord channels, public Telegram channels or JSON webhooks in the dashboard under **Offer sources**. Assign your own category to each source, such as GPUs, SSDs or anything relevant to your community. Point feeds you already use at one of these sources.
 
-Members run `/offers subscribe` to choose one or more categories. Doorman sends a daily DM when new offers are available. Subscriptions expire after 15 days and can be renewed or stopped by each member. See the [offer source setup](docs/self-hosting.md#personalized-offers-optional).
+Members run `/offers subscribe` to choose one or more categories and get an immediate confirmation DM. Doorman sends a daily digest when new offers are available. Members can subscribe again after 15 days or use `/offers unsubscribe` to stop early and change categories. See the [offer source setup](docs/self-hosting.md#personalized-offers-optional).
 
-For Discord channels that carry multiple categories, add the channel once per category and enter keywords for each one.
+For Discord channels that carry multiple categories, add keyword-based sources and optionally one source without keywords to collect unmatched posts.
 
 ## Interface languages
 

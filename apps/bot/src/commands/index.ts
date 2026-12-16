@@ -11,4 +11,4 @@ interface Command {
 }
 
 export { remoteSupport };
-export const commands: Command[] = [status, pending, reviews, offers, offers.italianOffers, remoteSupport];
+export const commands: Command[] = [status, pending, reviews, offers, remoteSupport];
