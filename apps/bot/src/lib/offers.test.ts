@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Client, type StringSelectMenuInteraction } from 'discord.js';
+import {
+  ChannelType,
+  type Client,
+  type Message,
+  type StringSelectMenuInteraction,
+} from 'discord.js';
 import { prisma } from '@doorman/database';
 import { subscribe } from '../commands/offers.js';
-import { processOfferDigests } from './offers.js';
+import { collectOffer, processOfferDigests } from './offers.js';
 
 vi.mock('@doorman/database', () => ({
   prisma: {
     offerSource: { findMany: vi.fn() },
-    offer: { findMany: vi.fn(), deleteMany: vi.fn() },
+    offer: { findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() },
     offerSubscription: {
       findMany: vi.fn(),
       count: vi.fn(),
@@ -71,6 +76,38 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('offer digests', () => {
+  it('uses the first line of bridge embeds and routes the post to the matching category', async () => {
+    vi.mocked(prisma.offerSource.findMany).mockResolvedValue([
+      { id: 'gpu', keywords: ['rtx'] },
+      { id: 'memory', keywords: ['ram', 'ddr 5'] },
+      { id: 'storage', keywords: ['ssd'] },
+    ] as never);
+    const message = {
+      inGuild: () => true,
+      author: { id: 'bridge' },
+      client: { user: { id: 'doorman' } },
+      id: 'post',
+      channel: { type: ChannelType.GuildText },
+      channelId: 'mixed',
+      guildId: 'guild',
+      embeds: [{ description: 'ASUS RTX5070Ti 16 GB GDDR5\nScopri anche tutte le offerte SSD' }],
+      content: '',
+      url: 'https://discord.com/channels/guild/mixed/post',
+    } as unknown as Message;
+    await collectOffer(message);
+    expect(prisma.offer.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          sourceId: 'gpu',
+          externalId: 'post',
+          title: 'ASUS RTX5070Ti 16 GB GDDR5',
+          url: message.url,
+        },
+      ],
+      skipDuplicates: true,
+    });
+  });
+
   it('only activates a selected subscription and resets it for exactly 15 days', async () => {
     const interaction = {
       guildId: 'guild',

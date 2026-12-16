@@ -7,6 +7,9 @@ export const sourceCopy = {
     kind: 'Tipo di fonte',
     category: 'Categoria',
     channel: 'Canale Discord',
+    keywords: 'Parole chiave (facoltative)',
+    keywordsHint:
+      'Separa parole o frasi con virgole. Lascia vuoto per includere tutti i messaggi del canale.',
     channelId: 'ID canale pubblico Telegram',
     choose: 'Scegli un canale',
     secret: 'Segreto del webhook',
@@ -27,6 +30,9 @@ export const sourceCopy = {
     kind: 'Source type',
     category: 'Category',
     channel: 'Discord channel',
+    keywords: 'Keywords (optional)',
+    keywordsHint:
+      'Separate words or phrases with commas. Leave empty to include every post in the channel.',
     channelId: 'Public Telegram channel ID',
     choose: 'Choose a channel',
     secret: 'Webhook secret',

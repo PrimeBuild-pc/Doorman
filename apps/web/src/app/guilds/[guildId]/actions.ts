@@ -13,6 +13,8 @@ import {
   isLocale,
   MAX_TEMPLATE_LENGTH,
   MAX_CATEGORY_LENGTH,
+  MAX_OFFER_KEYWORDS_LENGTH,
+  offerWords,
   MAX_OFFER_SOURCES,
   OFFER_SECRET_PATTERN,
   TELEGRAM_CHANNEL_PATTERN,
@@ -249,6 +251,11 @@ export async function addOfferSource(guildId: string, formData: FormData): Promi
     }
 
     const channelId = kind === 'WEBHOOK' ? null : String(formData.get('channelId') ?? '').trim();
+    const rawKeywords = kind === 'DISCORD' ? String(formData.get('keywords') ?? '').trim() : '';
+    const keywords = [...new Set(rawKeywords.split(',').map(offerWords).filter(Boolean))];
+    if (rawKeywords.length > MAX_OFFER_KEYWORDS_LENGTH || (rawKeywords && !keywords.length)) {
+      throw new Error('Invalid Discord keywords');
+    }
     if (
       kind === 'DISCORD' &&
       !(await fetchGuildChannels(guildId)).some((channel) => channel.id === channelId)
@@ -263,12 +270,20 @@ export async function addOfferSource(guildId: string, formData: FormData): Promi
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'offers:' + guildId}, 0))`;
       const sources = await tx.offerSource.findMany({
         where: { guildId },
-        select: { category: true, channelId: true, kind: true },
+        select: { category: true, channelId: true, kind: true, keywords: true },
       });
       if (
         sources.length >= MAX_OFFER_SOURCES ||
         (channelId &&
-          sources.some((source) => source.kind === kind && source.channelId === channelId))
+          sources.some(
+            (source) =>
+              source.kind === kind &&
+              source.channelId === channelId &&
+              (kind !== 'DISCORD' ||
+                !keywords.length ||
+                !source.keywords.length ||
+                source.category.toLowerCase() === category.toLowerCase()),
+          ))
       ) {
         throw new Error('Too many or duplicate sources');
       }
@@ -276,7 +291,14 @@ export async function addOfferSource(guildId: string, formData: FormData): Promi
         (source) => source.category.toLowerCase() === category.toLowerCase(),
       );
       await tx.offerSource.create({
-        data: { guildId, kind, category: existing?.category ?? category, channelId, secretHash },
+        data: {
+          guildId,
+          kind,
+          category: existing?.category ?? category,
+          channelId,
+          secretHash,
+          keywords,
+        },
       });
     });
   });

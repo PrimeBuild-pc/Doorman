@@ -111,7 +111,7 @@ export default async function GuildSettingsPage({
     botFetch<{ approximate_member_count?: number }>(`/guilds/${guildId}?with_counts=true`),
     prisma.offerSource.findMany({
       where: { guildId },
-      select: { id: true, kind: true, channelId: true, category: true },
+      select: { id: true, kind: true, channelId: true, category: true, keywords: true },
       orderBy: [{ category: 'asc' }, { id: 'asc' }],
     }),
   ]);
@@ -276,6 +276,9 @@ export default async function GuildSettingsPage({
                         {source.kind === 'DISCORD' ? '#' : ''}
                         {channel}
                       </p>
+                    )}
+                    {source.keywords.length > 0 && (
+                      <p className="text-gray-400">{source.keywords.join(', ')}</p>
                     )}
                     {endpoint && (
                       <>

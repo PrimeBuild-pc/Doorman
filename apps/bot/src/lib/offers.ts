@@ -9,7 +9,7 @@ import {
   type Message,
 } from 'discord.js';
 import { prisma, type OfferSubscription } from '@doorman/database';
-import { OFFER_DAY, OFFER_SUBSCRIPTION_DAYS, offerTitle } from '@doorman/shared';
+import { OFFER_DAY, OFFER_SUBSCRIPTION_DAYS, offerTitle, offerWords } from '@doorman/shared';
 
 const TICK = 60_000;
 const LEASE = 5 * TICK;
@@ -29,19 +29,27 @@ export async function collectOffer(message: Message): Promise<void> {
     ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(message.channel.type)
   )
     return;
-  const title = offerTitle(
+  const firstLine = (text: string | null | undefined) =>
+    text?.split('\n').find((line) => line.trim());
+  const headline =
     message.embeds.find((embed) => embed.title)?.title ??
-      message.content.split('\n').find((line) => line.trim()) ??
-      '',
-  );
+    firstLine(message.content) ??
+    firstLine(message.embeds.find((embed) => embed.description)?.description) ??
+    '';
+  const title = offerTitle(headline);
   if (!title) return;
   const sources = await prisma.offerSource.findMany({
     where: { guildId: message.guildId, kind: 'DISCORD', channelId: message.channelId },
-    select: { id: true },
+    select: { id: true, keywords: true },
   });
-  if (!sources.length) return;
+  const words = ` ${offerWords(headline)} `;
+  const matching = sources.filter(
+    ({ keywords }) =>
+      !keywords.length || keywords.some((keyword) => words.includes(` ${keyword} `)),
+  );
+  if (!matching.length) return;
   await prisma.offer.createMany({
-    data: sources.map(({ id }) => ({
+    data: matching.map(({ id }) => ({
       sourceId: id,
       externalId: message.id,
       title,

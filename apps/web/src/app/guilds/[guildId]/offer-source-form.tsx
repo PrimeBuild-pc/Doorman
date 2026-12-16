@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MAX_CATEGORY_LENGTH } from '@doorman/shared';
+import { MAX_CATEGORY_LENGTH, MAX_OFFER_KEYWORDS_LENGTH } from '@doorman/shared';
 import { FormButton } from '../../form-button';
 
 import { sourceCopy, sourceNames, type Kind } from './offer-source-labels';
@@ -58,6 +58,13 @@ export function OfferSourceForm({
                 </option>
               ))}
             </select>
+          </label>
+        )}
+        {kind === 'DISCORD' && (
+          <label>
+            <span className={label}>{copy.keywords}</span>
+            <input name="keywords" maxLength={MAX_OFFER_KEYWORDS_LENGTH} className={field} />
+            <span className="mt-1 block text-xs text-gray-400">{copy.keywordsHint}</span>
           </label>
         )}
         {kind === 'TELEGRAM' && (

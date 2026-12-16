@@ -31,19 +31,17 @@ Doorman can turn every message in one channel into a numbered review embed (auth
 
 Replies and messages from members with Manage Server are left alone, unless they start with `!suggest`. `/reviews convert message_id:<id>` converts an older message (the copy appears at the bottom of the channel, keeping the original date). `/reviews off` disables the feature.
 
-
 ### Personalized offers (optional)
 
 Open the server in the dashboard and add sources under **Offer sources**. Assign one category per source. Reuse a category name to group several sources. Each server can configure up to 25 sources. To change the category or channel, remove the source and add it again. Removing a source also removes its queued offers.
 
-- **Discord** — Choose a text or announcement channel where your feed posts. Enable **Message Content Intent** and give Doorman access to read the channel. The digest includes Discord posts only for members who can currently view the channel and read its history.
+- **Discord** — Choose a text or announcement channel where your feed posts. Enable **Message Content Intent** and give Doorman access to read the channel. The digest includes Discord posts only for members who can currently view the channel and read its history. For a mixed channel, add one source per category with comma-separated keywords. Doorman matches whole words or phrases in the title or first line, ignoring case and punctuation. A source without keywords includes every eligible post in its channel and must be the only source for that channel.
 - **JSON webhook** — Generate a random secret and enter it in the source form. Configure your producer to POST to the URL shown in the dashboard with `Content-Type: application/json` and `Authorization: Bearer <secret>`. Send an object like `{"id":"deal-123","title":"Example offer","url":"https://shop.example/deal"}`. Reuse the same ID when retrying the same offer. Use the dashboard to rotate the secret.
 - **Telegram** — Add a bot you control as an admin of the public channel so it can receive channel posts. Add the numeric channel ID (starting with `-100`) and a random secret in Doorman. Call the Telegram Bot API [`setWebhook`](https://core.telegram.org/bots/api#setwebhook) with the HTTPS URL shown by Doorman, `secret_token` set to that secret, and `allowed_updates: ["channel_post"]`. A Telegram bot has one webhook endpoint. Use the same secret across all Doorman sources served by that bot, and update them together if you rotate it. If the bot already handles updates elsewhere, use a separate Telegram bot or forward offers through a JSON webhook.
 
 For webhook sources, expose the webhook route on your HTTPS origin and keep the secret private. For example, `openssl rand -hex 24` generates a compatible secret. The remaining dashboard can stay behind your existing access controls as long as they allow incoming requests to the configured webhook URL.
 
 Members choose categories with `/offers subscribe` (`/offerte attiva` in Italian). They can see the expiry with `/offers status` and end the subscription immediately with `/offers stop`. Selecting categories again starts a fresh 15-day subscription. Users must allow server DMs. The bot sends one digest per server around 18:00 UTC when there are new offers, showing up to eight recent offers that fit in a DM. Only posts collected after signup or renewal are eligible. Expired subscriptions and collected posts older than 15 days are cleaned up automatically.
-
 
 ## 2. Install and verify
 
