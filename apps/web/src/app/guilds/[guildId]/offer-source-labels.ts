@@ -2,14 +2,14 @@ export const sourceCopy = {
   it: {
     title: 'Fonti delle offerte',
     description:
-      'Una categoria per fonte. I membri scelgono le categorie con /offerte attiva e ricevono il riepilogo in DM.',
+      'Una categoria per fonte. I membri scelgono le categorie con /offers subscribe e ricevono il riepilogo in DM.',
     none: 'Nessuna fonte configurata.',
     kind: 'Tipo di fonte',
     category: 'Categoria',
     channel: 'Canale Discord',
     keywords: 'Parole chiave (facoltative)',
     keywordsHint:
-      'Separa parole o frasi con virgole. Lascia vuoto per includere tutti i messaggi del canale.',
+      'Separa parole o frasi con virgole. Per ogni canale, una sola fonte senza parole chiave raccoglie i post che non corrispondono alle altre.',
     channelId: 'ID canale pubblico Telegram',
     choose: 'Scegli un canale',
     secret: 'Segreto del webhook',
@@ -32,7 +32,7 @@ export const sourceCopy = {
     channel: 'Discord channel',
     keywords: 'Keywords (optional)',
     keywordsHint:
-      'Separate words or phrases with commas. Leave empty to include every post in the channel.',
+      'Separate words or phrases with commas. One source per channel can leave this empty to collect posts that match no keyword sources.',
     channelId: 'Public Telegram channel ID',
     choose: 'Choose a channel',
     secret: 'Webhook secret',

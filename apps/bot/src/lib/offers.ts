@@ -43,10 +43,13 @@ export async function collectOffer(message: Message): Promise<void> {
     select: { id: true, keywords: true },
   });
   const words = ` ${offerWords(headline)} `;
-  const matching = sources.filter(
-    ({ keywords }) =>
-      !keywords.length || keywords.some((keyword) => words.includes(` ${keyword} `)),
+  const matching = sources.filter(({ keywords }) =>
+    keywords.some((keyword) => words.includes(` ${keyword} `)),
   );
+  if (!matching.length) {
+    const fallback = sources.find(({ keywords }) => !keywords.length);
+    if (fallback) matching.push(fallback);
+  }
   if (!matching.length) return;
   await prisma.offer.createMany({
     data: matching.map(({ id }) => ({
@@ -69,7 +72,7 @@ async function deliver(
   cutoff: Date,
   leaseUntil: Date,
 ): Promise<void> {
-  const { guildId, userId, categories, expiresAt, cursorAt, nextDigestAt, locale } = subscription;
+  const { guildId, userId, categories, expiresAt, cursorAt, nextDigestAt } = subscription;
   const claimed = { guildId, userId, leaseUntil, expiresAt };
   const guild = client.guilds.cache.get(guildId);
   if (!guild?.available) return;
@@ -122,13 +125,9 @@ async function deliver(
       where: { ...claimed, AND: [{ expiresAt: { gt: new Date() } }] },
     }))
   ) {
-    const it = locale === 'it';
-    const header = it ? 'Offerte da' : 'Offers from';
-    const more = it
-      ? 'Altre offerte disponibili nelle fonti.'
-      : 'More offers are available at the sources.';
+    const more = 'More offers are available at the sources.';
     const content = [
-      `**${header} ${escapeMarkdown(offerTitle(guild.name))}**`,
+      `**Offers from ${escapeMarkdown(offerTitle(guild.name))}**`,
       ...offers
         .slice(0, MAX_ENTRIES)
         .map(
