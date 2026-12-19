@@ -5,7 +5,7 @@ case "${SERVICE:-}" in
   schema)
     # One Compose job owns schema changes; data-loss warnings remain fatal.
     exec node packages/database/node_modules/prisma/build/index.js db push \
-      --schema packages/database/prisma/schema.prisma --skip-generate
+      --config packages/database/prisma.config.ts
     ;;
   web)
     exec node apps/web/node_modules/next/dist/bin/next start apps/web -p 3000 -H 0.0.0.0

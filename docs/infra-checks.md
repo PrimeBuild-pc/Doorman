@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory(prefix='doorman-check-') as tmp:
                                 env=env, capture_output=True, text=True)
         assert result.returncode == 0 and result.stdout.splitlines()[0] == first_arg
         if service == 'schema':
-            assert '--skip-generate' in result.stdout and '--accept-data-loss' not in result.stdout
+            assert '--config' in result.stdout and 'packages/database/prisma.config.ts' in result.stdout and '--accept-data-loss' not in result.stdout
     env['SERVICE'] = 'schema'
     env['MOCK_EXIT'] = '17'
     result = subprocess.run([sh, (root / 'docker-entrypoint.sh').as_posix()], env=env, capture_output=True)

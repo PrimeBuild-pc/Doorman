@@ -39,7 +39,7 @@ Dates use the selected locale with UTC, and interpolation leaves user content un
 With those variables already present and a development DB ready:
 
 ```bash
-pnpm --filter @doorman/database exec prisma db push --skip-generate
+pnpm --filter @doorman/database exec prisma db push
 pnpm dev:web
 # In a second terminal with the same variables, only when authorized:
 pnpm dev:bot
