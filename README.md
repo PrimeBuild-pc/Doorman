@@ -94,6 +94,24 @@ The bot needs no AI model, LLM key or AI subscription. Any coding-agent subscrip
 - [Infrastructure checks without deployment](docs/infra-checks.md)
 - [Safe agent assistance](docs/agent-operations.md)
 
+## How it works
+
+Two containers share one PostgreSQL database and the banner volume. The bot reacts to Discord events; the dashboard is where administrators sign in with Discord and change the settings. A one-shot schema job prepares the database before either starts.
+
+```mermaid
+flowchart LR
+    M(["New member"]) -- "joins" --> DC["Discord"]
+    Admin(["Server administrator"]) -- "browser" --> Web["Web dashboard (Next.js)"]
+    Web -- "OAuth sign-in and permission checks" --> DC
+    DC -- "gateway events" --> Bot["Bot (discord.js)"]
+    Bot -- "roles, welcome card, review messages" --> DC
+    Schema["Schema job, runs first"] --> DB[("PostgreSQL")]
+    Web <--> DB
+    Bot <--> DB
+    Web -- "banner upload" --> Vol[("Banner volume")]
+    Bot -- "reads banners" --> Vol
+```
+
 ## Support the project
 
 Doorman is free and open source. If it helps you, you can support its development:
