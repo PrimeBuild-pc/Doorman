@@ -95,13 +95,14 @@ with tempfile.TemporaryDirectory(prefix="doorman-verification-") as tmp:
         run(compose + ["up", "-d", "--no-build", "--wait", "--wait-timeout", "180", "db"])
         print("Fresh non-root/read-only PostgreSQL initialized and healthy.")
         legacy = run(["git", "show", "HEAD:packages/database/prisma/schema.prisma"])
+        legacy = "\n".join(line for line in legacy.splitlines() if line.strip() != 'url      = env("DATABASE_URL")') + "\n"
         # The old schema is read from Git, never from a live DB or a backup.
         legacy_command = (
             "const fs=require('fs'),cp=require('child_process');"
             "fs.writeFileSync('/tmp/legacy.prisma',fs.readFileSync(0));"
             "process.exit(cp.spawnSync(process.execPath,"
             "['packages/database/node_modules/prisma/build/index.js','db','push',"
-            "'--schema','/tmp/legacy.prisma','--skip-generate'],{stdio:'inherit'}).status);"
+            "'--config','packages/database/prisma.config.ts','--schema','/tmp/legacy.prisma'],{stdio:'inherit'}).status);"
         )
         run(compose + ["run", "--rm", "--no-deps", "-T", "--entrypoint", "node", "schema", "-e", legacy_command], legacy)
         run(compose + ["exec", "-T", "db", "psql", "-U", "doorman", "-d", "doorman", "-v", "ON_ERROR_STOP=1"], '''

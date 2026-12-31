@@ -3,6 +3,8 @@ import { prisma } from '@doorman/database';
 import { cacheCreatedInvite, clearInviteCache, warmInviteCache } from '../lib/inviteCache.js';
 import * as guildMemberAdd from './guildMemberAdd.js';
 import * as guildMemberRemove from './guildMemberRemove.js';
+import { handleReviewMessage } from '../lib/reviews.js';
+import { OFFER_SELECT, subscribe } from '../commands/offers.js';
 import { commands } from '../commands/index.js';
 import { interactionLocale, t } from '../lib/i18n.js';
 
@@ -72,14 +74,31 @@ export function registerEvents(client: Client, registerCommands: () => Promise<v
     }),
   );
 
+  client.on(Events.MessageCreate, (message) =>
+    handleReviewMessage(message).catch((err: unknown) => {
+      console.error(`Review failed for message ${message.id}`, err);
+    }),
+  );
+
   client.on(Events.InteractionCreate, async (interaction) => {
-    if (!interaction.isChatInputCommand()) return;
-    const command = commands.find((entry) => entry.data.name === interaction.commandName);
-    if (!command) return;
+    if (
+      !interaction.isChatInputCommand() &&
+      !(interaction.isStringSelectMenu() && interaction.customId === OFFER_SELECT)
+    )
+      return;
+    const chat = 'commandName' in interaction;
     try {
-      await command.execute(interaction);
+      if (chat) {
+        const command = commands.find((entry) => entry.data.name === interaction.commandName);
+        await command?.execute(interaction);
+      } else {
+        await subscribe(interaction);
+      }
     } catch (err) {
-      console.error(`Command ${interaction.commandName} failed`, err);
+      console.error(
+        chat ? `Command ${interaction.commandName} failed` : 'Offer signup failed',
+        err,
+      );
       try {
         const content = t(interactionLocale(interaction), 'commandError');
         if (interaction.deferred && !interaction.replied) {
